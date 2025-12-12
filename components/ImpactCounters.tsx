@@ -60,14 +60,14 @@ function Counter({ value, label, icon }: CounterProps) {
   );
 }
 
-export default function ImpactCounters() {
+export default function ImpactCounters({ totalSqFt }: { totalSqFt?: number }) {
   return (
     <section className="py-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="section-shell bg-white/85">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-10">
             <Counter value={12} label="Verified proposals" icon="🌱" />
-            <Counter value={54700} label="Sq m regenerating" icon="🌳" />
+            <Counter value={Math.max(0, totalSqFt || 0)} label="Sq ft regenerating" icon="🌳" />
             <Counter value={86} label="Active guardians" icon="👥" />
           </div>
         </div>

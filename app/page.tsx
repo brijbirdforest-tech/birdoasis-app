@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getLocations } from '@/lib/mockDB';
 import ImpactCounters from '@/components/ImpactCounters';
 import RoleCards from '@/components/RoleCards';
@@ -8,7 +8,12 @@ import HowItWorks from '@/components/HowItWorks';
 import FormModal from '@/components/FormModal';
 import MapComponent from '@/components/MapComponent';
 import SplineBackground from '@/components/SplineBackground';
-import { createEmailSubscriber, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  getTotalActiveLandArea,
+  getVerifiedActiveLandProvidersCount,
+  isSupabaseConfigured,
+  convertSqmToSqft,
+} from '@/lib/supabase';
 
 export default function Home() {
   const [modalState, setModalState] = useState<{
@@ -17,10 +22,9 @@ export default function Home() {
   }>({ isOpen: false, type: null });
 
   const [locations, setLocations] = useState<any[]>([]);
+  const [totalSqFt, setTotalSqFt] = useState<number>(0);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [subscriberEmail, setSubscriberEmail] = useState('');
-  const [isSavingSubscriber, setIsSavingSubscriber] = useState(false);
-  const [emailStatus, setEmailStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [verifiedActiveLandProviders, setVerifiedActiveLandProviders] = useState<number>(0);
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
@@ -31,8 +35,8 @@ export default function Home() {
       detail: 'Verified rewilding proposals with community monitoring',
     },
     {
-      label: 'Sq m Restored',
-      value: '54,700',
+      label: 'Sq ft Restored',
+      value: totalSqFt > 0 ? totalSqFt.toLocaleString('en-IN') : '—',
       detail: 'Land under regeneration with mixed canopy cover',
     },
     {
@@ -85,11 +89,18 @@ export default function Home() {
   };
 
   const loadLocations = async () => {
-    if (!mapLoaded) {
-      const data = await getLocations();
-      setLocations(data);
-      setMapLoaded(true);
+    if (mapLoaded) return;
+
+    if (locations.length === 0) {
+      try {
+        const data = await getLocations();
+        setLocations(data);
+      } catch (err) {
+        console.error('Failed to load locations for map', err);
+      }
     }
+
+    setMapLoaded(true);
   };
 
   const scrollToMap = () => {
@@ -118,42 +129,48 @@ export default function Home() {
     openModal('caretaker');
   };
 
-  const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setEmailStatus(null);
-
-    if (!subscriberEmail.trim()) {
-      setEmailStatus({ type: 'error', message: 'Please add an email address first.' });
-      return;
-    }
-
-    if (!isSupabaseConfigured) {
-      setEmailStatus({ type: 'error', message: 'Connect Supabase credentials to store sign-ups.' });
-      return;
-    }
-
-    setIsSavingSubscriber(true);
-    try {
-      const { error } = await createEmailSubscriber(subscriberEmail.trim().toLowerCase());
-
-      if (error) {
-        throw error;
-      }
-
-      setSubscriberEmail('');
-      setEmailStatus({ type: 'success', message: 'You are in! Watch for the next bird note.' });
-    } catch (error) {
-      console.error('Email signup failed', error);
-      setEmailStatus({ type: 'error', message: 'Could not save that email. Please try again shortly.' });
-    } finally {
-      setIsSavingSubscriber(false);
-    }
-  };
-
   useEffect(() => {
     const handleOpenStart = () => openModal('selector');
     window.addEventListener('open-start-modal', handleOpenStart);
     return () => window.removeEventListener('open-start-modal', handleOpenStart);
+  }, []);
+
+  useEffect(() => {
+    async function fetchVerifiedCount() {
+      if (!isSupabaseConfigured) return;
+      try {
+        const count = await getVerifiedActiveLandProvidersCount();
+        setVerifiedActiveLandProviders(count);
+      } catch (err) {
+        console.error('Failed to load verified land providers count', err);
+      }
+    }
+    fetchVerifiedCount();
+  }, []);
+
+  useEffect(() => {
+    async function preloadLocations() {
+      try {
+        const [data, areaTotals] = await Promise.all([
+          getLocations(),
+          isSupabaseConfigured ? getTotalActiveLandArea({ verifiedOnly: true }) : Promise.resolve({ totalSqm: 0, totalSqFt: 0 }),
+        ]);
+
+        setLocations(data);
+
+        let resolvedSqFt = Math.round(areaTotals.totalSqFt);
+        if (resolvedSqFt <= 0 && data.length > 0) {
+          const totalSqm = data.reduce((sum: number, loc: any) => sum + (Number(loc.size_sqm) || 0), 0);
+          resolvedSqFt = Math.round(convertSqmToSqft(totalSqm));
+        }
+
+        setTotalSqFt(Math.max(0, resolvedSqFt));
+      } catch (err) {
+        console.error('Failed to preload locations', err);
+      }
+    }
+
+    preloadLocations();
   }, []);
 
   return (
@@ -239,9 +256,9 @@ export default function Home() {
                     <p className="text-xs text-slate-500 mt-1">Loads markers + guardian calls</p>
                   </button>
                   <div className="rounded-2xl border border-[#1B5E20]/15 p-4">
-                    <p className="text-sm text-slate-500">New proposals</p>
-                    <p className="text-2xl font-semibold text-[#1B5E20]">3</p>
-                    <p className="text-xs text-slate-500">Northeast, Konkan belt</p>
+                    <p className="text-sm text-slate-500">Verified land providers</p>
+                    <p className="text-2xl font-semibold text-[#1B5E20]">{isSupabaseConfigured ? verifiedActiveLandProviders : '—'}</p>
+                    <p className="text-xs text-slate-500">Active & verified</p>
                   </div>
                   <div className="rounded-2xl border border-[#1B5E20]/15 p-4">
                     <p className="text-sm text-slate-500">Caretaker slots</p>
@@ -260,7 +277,7 @@ export default function Home() {
       </section>
 
       {/* Impact Counters */}
-      <ImpactCounters />
+      <ImpactCounters totalSqFt={totalSqFt} />
 
       {/* Interactive Map */}
       <section id="map" className="py-20">
@@ -415,7 +432,7 @@ export default function Home() {
       {/* Social Proof Teaser */}
       <section className="py-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="section-shell bg-white/80">
+                <div className="section-shell bg-white/90">
             <div className="grid gap-8 lg:grid-cols-2">
               <div className="space-y-4">
                 <p className="floating-pill">Community Voices</p>
@@ -425,18 +442,25 @@ export default function Home() {
                 </p>
               </div>
               <div className="grid gap-4">
-                {[{
-                  quote: '“Our idle guava farm now hosts 18 species within a season. The guardianship program keeps us accountable.”',
-                  author: 'Vijay & Ritu, Coorg',
-                }, {
-                  quote: '“As a design studio, we sponsor half an acre and take clients bird-watching there. Transparency is unmatched.”',
-                  author: 'Studio Shunya, Mumbai',
-                }].map((story) => (
-                  <div key={story.author} className="p-6 rounded-2xl border border-[#1B5E20]/15 bg-white/70">
-                    <p className="text-lg text-slate-800 mb-3">{story.quote}</p>
-                    <p className="text-sm text-slate-500">{story.author}</p>
-                  </div>
-                ))}
+{[
+  {
+    quote: '“We restored a fallow plot and now host weekly bird walks for kids. The canopy is coming back.”',
+    author: 'Vijay & Ritu, Coorg',
+  },
+  {
+    quote: '“As a design studio, we sponsor half an acre and take clients bird-watching there. Transparency is unmatched.”',
+    author: 'Studio Shunya, Mumbai',
+  },
+].map((story) => (
+  <div
+    key={story.author}
+    className="p-6 rounded-2xl border border-[#1B5E20]/15 bg-white/70"
+  >
+    <p className="text-lg text-slate-800 mb-3">{story.quote}</p>
+    <p className="text-sm text-slate-500">{story.author}</p>
+  </div>
+))}
+
               </div>
             </div>
           </div>
@@ -469,92 +493,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-[#0F1F16] text-white pt-16 pb-10 mt-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="grid gap-10 md:grid-cols-[minmax(0,1.2fr)_1fr]">
-            <div className="space-y-4">
-              <p className="floating-pill bg-white/10 text-white/80 border-white/10">Bird Oasis</p>
-              <p className="text-3xl font-semibold">Habitats that invite birds first, humans next.</p>
-              <p className="text-white/70 max-w-xl">
-                We steward land transitions with transparent data, indigenous plant palettes, and communities who pledge to listen to seasonal bird patterns.
-              </p>
-            </div>
-            <div className="bg-white/5 rounded-3xl p-6 border border-white/10">
-              <p className="text-sm uppercase tracking-[0.3em] text-white/60">Early updates</p>
-              <p className="text-lg font-semibold mt-2">Monthly bird notes + launch invites</p>
-              <form onSubmit={handleEmailSubmit} className="mt-5 space-y-4" aria-busy={isSavingSubscriber}>
-                <fieldset className="space-y-3">
-                  <legend className="text-xs uppercase tracking-[0.3em] text-white/50">Stay in the wingbeat</legend>
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <div className="relative flex-1 group">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/60 group-focus-within:text-white">✉️</span>
-                      <input
-                        id="newsletter-email"
-                        type="email"
-                        value={subscriberEmail}
-                        onChange={(event) => setSubscriberEmail(event.target.value)}
-                        placeholder="name@email.com"
-                        aria-describedby="newsletter-helper"
-                        className="flex-1 pl-11 pr-4 py-3 rounded-2xl bg-white/10 border border-white/30 placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/80"
-                        required
-                      />
-                      {isSavingSubscriber && (
-                        <span className="absolute right-4 top-1/2 -translate-y-1/2 h-3 w-3 rounded-full border-2 border-white/80 border-t-transparent animate-spin"></span>
-                      )}
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={isSavingSubscriber}
-                      className="px-6 py-3 rounded-2xl bg-white text-[#0F1F16] font-semibold hover:bg-slate-100 transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      {isSavingSubscriber ? 'Saving…' : (
-                        <>
-                          Subscribe
-                          <span aria-hidden className="text-lg">→</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <p id="newsletter-helper" className="text-xs text-white/60 flex items-center gap-2">
-                    <span>🕊️</span>
-                    One monthly dispatch + urgent habitat calls (no spam).
-                  </p>
-                </fieldset>
-                <label className="text-xs text-white/60 flex items-center gap-2">
-                  <input type="checkbox" className="accent-[#1B5E20]" required />
-                  I agree to receive ecological dispatches.
-                </label>
-                {emailStatus && (
-                  <p
-                    id="newsletter-status"
-                    role="status"
-                    aria-live="polite"
-                    className={`text-xs flex items-center gap-2 ${emailStatus.type === 'success' ? 'text-emerald-200' : 'text-rose-200'}`}
-                  >
-                    <span aria-hidden>{emailStatus.type === 'success' ? '✅' : '⚠️'}</span>
-                    {emailStatus.message}
-                  </p>
-                )}
-                {/* <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-white/70 flex items-center gap-3">
-                  <span className="text-lg">📅</span>
-                  Next digest ships on the first Friday of every month.
-                </div> */}
-              </form>
-            </div>
-          </div>
-
-          <div className="border-t border-white/10 pt-6 flex flex-col md:flex-row justify-between gap-4 text-sm text-white/60">
-            <div className="flex gap-6">
-              <a href="#" className="hover:text-white transition">Privacy</a>
-              <a href="#" className="hover:text-white transition">Terms</a>
-              <a href="#" className="hover:text-white transition">Contact</a>
-            </div>
-            <p>© 2025 Bird Oasis. Designed for regenerative futures.</p>
-          </div>
-        </div>
-      </footer>
 
       {/* Form Modal */}
       <FormModal

@@ -30,11 +30,38 @@ export interface LandProvider {
   current_status: 'vacant' | 'fallow' | 'partially-wooded' | 'cultivated' | 'built-up';
   land_use_goal?: string;
   consent_to_contact?: boolean;
+  is_active?: boolean;
   verification_status?: 'not-verified' | 'in-review' | 'verified' | 'rejected';
   review_comment?: string;
   has_permission: boolean;
   created_at?: string;
   updated_at?: string;
+}
+
+const SQM_PER_ACRE = 4046.8564224;
+const SQM_PER_HECTARE = 10000;
+const SQFT_PER_SQM = 10.76391041671;
+
+export function convertAreaToSqm(value: number, unit: LandProvider['size_unit'] = 'sqm'): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+
+  switch (unit) {
+    case 'acre':
+      return value * SQM_PER_ACRE;
+    case 'hectare':
+      return value * SQM_PER_HECTARE;
+    default:
+      return value;
+  }
+}
+
+export function convertSqmToSqft(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return value * SQFT_PER_SQM;
 }
 
 export interface ForestGuardian {
@@ -51,6 +78,7 @@ export interface ForestGuardian {
   skills?: string[];
   preferred_roles?: string[];
   consent_to_contact?: boolean;
+  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -68,6 +96,7 @@ export interface NatureSeeker {
   timeline: '0-3' | '3-6' | '6-12' | '12+';
   intent?: 'buy' | 'lease' | 'invest' | 'learn';
   consent_to_contact?: boolean;
+  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -82,6 +111,7 @@ export interface BirdForestLocation {
   category: 'Proposed' | 'In Progress' | 'Developed';
   size_sqm: number;
   photo_url?: string;
+  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -107,6 +137,10 @@ export function getSupabaseEnvDebug() {
   };
 }
 
+type GetAllOptions = {
+  includeInactive?: boolean;
+};
+
 // Land Provider Functions
 export async function createLandProvider(data: Omit<LandProvider, 'id' | 'created_at' | 'updated_at'>): Promise<{ data: LandProvider | null; error: any }> {
   const { data: result, error } = await supabase
@@ -118,11 +152,18 @@ export async function createLandProvider(data: Omit<LandProvider, 'id' | 'create
   return { data: result, error };
 }
 
-export async function getAllLandProviders(): Promise<{ data: LandProvider[] | null; error: any }> {
-  const { data, error } = await supabase
+export async function getAllLandProviders(options: GetAllOptions = {}): Promise<{ data: LandProvider[] | null; error: any }> {
+  const { includeInactive = false } = options;
+  let query = supabase
     .from('land_providers')
     .select('*')
     .order('created_at', { ascending: false });
+
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+
+  const { data, error } = await query;
 
   return { data, error };
 }
@@ -156,6 +197,41 @@ export async function setLandProviderVerification(id: string, status: LandProvid
   return { data: result, error };
 }
 
+export async function getTotalActiveLandArea(options: { verifiedOnly?: boolean } = {}): Promise<{
+  totalSqm: number;
+  totalSqFt: number;
+}> {
+  if (!isSupabaseConfigured) {
+    return { totalSqm: 0, totalSqFt: 0 };
+  }
+
+  const { verifiedOnly = false } = options;
+  let query = supabase
+    .from('land_providers')
+    .select('land_size,size_unit,is_active,verification_status');
+
+  query = query.eq('is_active', true);
+  if (verifiedOnly) {
+    query = query.eq('verification_status', 'verified');
+  }
+
+  const { data, error } = await query;
+  if (error || !data) {
+    return { totalSqm: 0, totalSqFt: 0 };
+  }
+
+  const totalSqm = data.reduce((sum, provider) => {
+    const rawSize = Number(provider.land_size);
+    const unit = (provider.size_unit as LandProvider['size_unit']) || 'sqm';
+    return sum + convertAreaToSqm(rawSize, unit);
+  }, 0);
+
+  return {
+    totalSqm,
+    totalSqFt: convertSqmToSqft(totalSqm),
+  };
+}
+
 // Forest Guardian Functions
 export async function createForestGuardian(data: Omit<ForestGuardian, 'id' | 'created_at' | 'updated_at'>): Promise<{ data: ForestGuardian | null; error: any }> {
   const { data: result, error } = await supabase
@@ -167,11 +243,18 @@ export async function createForestGuardian(data: Omit<ForestGuardian, 'id' | 'cr
   return { data: result, error };
 }
 
-export async function getAllForestGuardians(): Promise<{ data: ForestGuardian[] | null; error: any }> {
-  const { data, error } = await supabase
+export async function getAllForestGuardians(options: GetAllOptions = {}): Promise<{ data: ForestGuardian[] | null; error: any }> {
+  const { includeInactive = false } = options;
+  let query = supabase
     .from('forest_guardians')
     .select('*')
     .order('created_at', { ascending: false });
+
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+
+  const { data, error } = await query;
 
   return { data, error };
 }
@@ -205,11 +288,18 @@ export async function createNatureSeeker(data: Omit<NatureSeeker, 'id' | 'create
   return { data: result, error };
 }
 
-export async function getAllNatureSeekers(): Promise<{ data: NatureSeeker[] | null; error: any }> {
-  const { data, error } = await supabase
+export async function getAllNatureSeekers(options: GetAllOptions = {}): Promise<{ data: NatureSeeker[] | null; error: any }> {
+  const { includeInactive = false } = options;
+  let query = supabase
     .from('nature_seekers')
     .select('*')
     .order('created_at', { ascending: false });
+
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+
+  const { data, error } = await query;
 
   return { data, error };
 }
@@ -233,11 +323,18 @@ export async function deleteNatureSeeker(id: string): Promise<{ error: any }> {
 }
 
 // Bird Oasis Location Functions
-export async function getAllBirdForestLocations(): Promise<{ data: BirdForestLocation[] | null; error: any }> {
-  const { data, error } = await supabase
+export async function getAllBirdForestLocations(options: GetAllOptions = {}): Promise<{ data: BirdForestLocation[] | null; error: any }> {
+  const { includeInactive = false } = options;
+  let query = supabase
     .from('bird_forest_locations')
     .select('*')
     .order('created_at', { ascending: false });
+
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+
+  const { data, error } = await query;
 
   return { data, error };
 }
@@ -325,20 +422,21 @@ export async function getDashboardStats(): Promise<{
   forestGuardians: number;
   natureSeekers: number;
   totalArea: number;
+  totalAreaSqFt: number;
   proposedSites: number;
   inProgressSites: number;
   developedSites: number;
 }> {
   // Get counts for each table
-  const [landProvidersRes, forestGuardiansRes, natureSeekersRes, locationsRes] = await Promise.all([
-    supabase.from('land_providers').select('*', { count: 'exact', head: true }),
-    supabase.from('forest_guardians').select('*', { count: 'exact', head: true }),
-    supabase.from('nature_seekers').select('*', { count: 'exact', head: true }),
-    supabase.from('bird_forest_locations').select('*'),
+  const [landProvidersRes, forestGuardiansRes, natureSeekersRes, locationsRes, areaTotals] = await Promise.all([
+    supabase.from('land_providers').select('*', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('forest_guardians').select('*', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('nature_seekers').select('*', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('bird_forest_locations').select('*').eq('is_active', true),
+    getTotalActiveLandArea(),
   ]);
 
   const locations = locationsRes.data || [];
-  const totalArea = locations.reduce((sum, loc) => sum + (loc.size_sqm || 0), 0);
   const proposedSites = locations.filter(loc => loc.category === 'Proposed').length;
   const inProgressSites = locations.filter(loc => loc.category === 'In Progress').length;
   const developedSites = locations.filter(loc => loc.category === 'Developed').length;
@@ -347,9 +445,20 @@ export async function getDashboardStats(): Promise<{
     landProviders: landProvidersRes.count || 0,
     forestGuardians: forestGuardiansRes.count || 0,
     natureSeekers: natureSeekersRes.count || 0,
-    totalArea,
+    totalArea: areaTotals.totalSqm,
+    totalAreaSqFt: areaTotals.totalSqFt,
     proposedSites,
     inProgressSites,
     developedSites,
   };
+}
+
+// Count verified, active land providers
+export async function getVerifiedActiveLandProvidersCount(): Promise<number> {
+  const { count } = await supabase
+    .from('land_providers')
+    .select('*', { count: 'exact', head: true })
+    .eq('is_active', true)
+    .eq('verification_status', 'verified');
+  return count || 0;
 }

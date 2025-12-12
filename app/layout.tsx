@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Space_Grotesk, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import { siteConfig } from '@/lib/siteConfig';
 
 const sans = Space_Grotesk({
@@ -126,6 +127,7 @@ export default function RootLayout({
       <body className={`${sans.variable} ${display.variable} antialiased text-slate-900 bg-bg pattern-grid`}>
         <Header />
         {children}
+        <Footer />
         <script
           type="application/ld+json"
           suppressHydrationWarning

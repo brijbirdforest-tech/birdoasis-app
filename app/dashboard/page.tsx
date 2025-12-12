@@ -61,6 +61,9 @@ export default async function DashboardPage() {
   const forestGuardians = forestGuardiansResult.data ?? [];
   const natureSeekers = natureSeekersResult.data ?? [];
   const locations = locationsResult.data ?? [];
+  const totalAreaSqm = stats.totalArea > 0
+    ? stats.totalArea
+    : locations.reduce((sum, location) => sum + Number(location.size_sqm ?? 0), 0);
 
   const failedSections = [
     landProvidersResult.error ? 'land providers' : null,
@@ -132,7 +135,7 @@ export default async function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
               <p className="text-sm text-slate-500">Total area in sq m</p>
-              <p className="text-3xl font-bold text-slate-900">{formatNumber(Math.round(stats.totalArea))}</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(Math.round(totalAreaSqm))}</p>
               <p className="text-xs text-slate-500 mt-2">Combined footprint of every Bird Oasis microforest underway.</p>
             </div>
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">

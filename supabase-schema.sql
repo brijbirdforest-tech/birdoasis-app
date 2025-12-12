@@ -35,6 +35,7 @@ CREATE TABLE land_providers (
   land_use_goal TEXT,
   has_permission BOOLEAN DEFAULT FALSE,
   consent_to_contact BOOLEAN DEFAULT TRUE,
+  is_active BOOLEAN DEFAULT TRUE,
   verification_status TEXT NOT NULL DEFAULT 'not-verified' CHECK (verification_status IN ('not-verified', 'in-review', 'verified', 'rejected')),
   review_comment TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW()),
@@ -56,6 +57,7 @@ CREATE TABLE forest_guardians (
   skills TEXT[],
   preferred_roles TEXT[],
   consent_to_contact BOOLEAN DEFAULT TRUE,
+  is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW()),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW())
 );
@@ -74,6 +76,7 @@ CREATE TABLE nature_seekers (
   timeline TEXT NOT NULL CHECK (timeline IN ('0-3', '3-6', '6-12', '12+')),
   intent TEXT CHECK (intent IN ('buy', 'lease', 'invest', 'learn')),
   consent_to_contact BOOLEAN DEFAULT TRUE,
+  is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW()),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW())
 );
@@ -90,6 +93,7 @@ CREATE TABLE bird_forest_locations (
   category TEXT NOT NULL CHECK (category IN ('Proposed', 'In Progress', 'Developed')),
   size_sqm NUMERIC NOT NULL,
   photo_url TEXT,
+  is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW()),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc', NOW())
 );

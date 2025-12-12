@@ -97,7 +97,8 @@ export default function MapComponent({ locations, apiKey = '', onProposeLand, on
                     {selectedLocation.category}
                   </span>
                   <span className="text-xs text-gray-500">
-                    {selectedLocation.size_sqm.toLocaleString('en-IN')} sq m
+                    {/* Convert sqm → sq ft (1 sqm ≈ 10.7639 sq ft) */}
+                    {Math.round(selectedLocation.size_sqm * 10.7639).toLocaleString('en-IN')} sq ft
                   </span>
                 </div>
 
