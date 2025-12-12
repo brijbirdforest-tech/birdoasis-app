@@ -1,13 +1,13 @@
-# Supabase Setup Guide for Bird Forest
+# Supabase Setup Guide for Bird Oasis
 
-This guide will help you set up Supabase for the Bird Forest application.
+This guide will help you set up Supabase for the Bird Oasis application.
 
 ## Step 1: Create a Supabase Project
 
 1. Go to [Supabase](https://supabase.com) and sign up/login
 2. Click "New Project"
 3. Fill in:
-   - **Name**: Bird Forest
+   - **Name**: Bird Oasis
    - **Database Password**: Choose a strong password (save it!)
    - **Region**: Choose closest to your users (India - Mumbai recommended for Indian audience)
 4. Click "Create new project"
@@ -60,22 +60,37 @@ This guide will help you set up Supabase for the Bird Forest application.
 4. Check the `land_providers`, `forest_guardians`, or `nature_seekers` table
 5. You should see your submission!
 
+## Step 5.5: Create an Admin User
+
+1. Generate a bcrypt hash for the password you want to use:
+   ```bash
+   node -e "const bcrypt = require('bcryptjs'); console.log(bcrypt.hashSync('your-password', 10));"
+   ```
+2. Insert the admin row via the Supabase SQL editor:
+   ```sql
+   INSERT INTO admin_users (email, password_hash)
+   VALUES ('admin@birdoasis.in', '$2a$10$yourHashedPasswordHere');
+   ```
+3. Use that email + password on `/bird-oasis-admin` to access the dashboard.
+
 ## Step 6: View the Dashboard
 
-1. Navigate to `http://localhost:3000/dashboard`
-2. You should see all submissions organized in tables
-3. Stats will update in real-time as new submissions come in
+1. Navigate to `http://localhost:3000/bird-oasis-admin`
+2. Sign in with an email + password stored in the `admin_users` table
+3. You should see all submissions organized in tables
+4. Stats will update in real-time as new submissions come in
 
 ## Database Tables
 
 Your Supabase database includes:
 
 ### Main Tables
-- **land_providers** - Land owners who want to turn their land into bird forests
+- **land_providers** - Land owners who want to turn their land into Bird Oasiss
 - **forest_guardians** - Volunteers who will care for the forests
-- **nature_seekers** - People looking to live near bird forests
-- **bird_forest_locations** - All bird forest sites across India
+- **nature_seekers** - People looking to live near Bird Oasiss
+- **bird_forest_locations** - All Bird Oasis sites across India
 - **email_subscribers** - Newsletter subscribers
+- **admin_users** - Approved Bird Oasis admins with hashed passwords
 
 ### Key Features
 - ✅ Automatic timestamps (`created_at`, `updated_at`)

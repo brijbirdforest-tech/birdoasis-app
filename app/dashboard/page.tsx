@@ -1,328 +1,224 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import {
-  getAllLandProviders,
+  getAllBirdForestLocations,
   getAllForestGuardians,
+  getAllLandProviders,
   getAllNatureSeekers,
   getDashboardStats,
+  isSupabaseConfigured,
 } from '@/lib/supabase';
+import { getCanonicalUrl, siteConfig } from '@/lib/siteConfig';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata: Metadata = {
+  title: `Impact dashboard | ${siteConfig.name}`,
+  description:
+    'Live counts of land providers, guardians, nature seekers, and habitat sites across Bird Oasis.',
+  alternates: {
+    canonical: getCanonicalUrl('/dashboard'),
+  },
+  openGraph: {
+    title: `Impact dashboard | ${siteConfig.name}`,
+    description:
+      'Explore real-time Bird Oasis progress spanning proposals, guardians, seekers, and habitat development.',
+    url: getCanonicalUrl('/dashboard'),
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `Impact dashboard | ${siteConfig.name}`,
+    description: 'Track the latest habitat restoration progress across Bird Oasis.',
+  },
+};
+
+const formatNumber = (value: number) => new Intl.NumberFormat('en-IN').format(value);
+
 export default async function DashboardPage() {
-  const [landProvidersRes, forestGuardiansRes, natureSeekersRes, stats] = await Promise.all([
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="max-w-xl space-y-4 text-center">
+          <h1 className="text-3xl font-bold text-slate-900">Impact dashboard</h1>
+          <p className="text-slate-600">
+            Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to
+            your .env.local file so we can load live impact data for everyone.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const [landProvidersResult, forestGuardiansResult, natureSeekersResult, locationsResult, stats] = await Promise.all([
     getAllLandProviders(),
     getAllForestGuardians(),
     getAllNatureSeekers(),
+    getAllBirdForestLocations(),
     getDashboardStats(),
   ]);
 
-  const landProviders = landProvidersRes.data || [];
-  const forestGuardians = forestGuardiansRes.data || [];
-  const natureSeekers = natureSeekersRes.data || [];
+  const landProviders = landProvidersResult.data ?? [];
+  const forestGuardians = forestGuardiansResult.data ?? [];
+  const natureSeekers = natureSeekersResult.data ?? [];
+  const locations = locationsResult.data ?? [];
+
+  const failedSections = [
+    landProvidersResult.error ? 'land providers' : null,
+    forestGuardiansResult.error ? 'forest guardians' : null,
+    natureSeekersResult.error ? 'nature seekers' : null,
+    locationsResult.error ? 'bird oasis locations' : null,
+  ].filter(Boolean) as string[];
+
+  const topLandProviders = landProviders.slice(0, 5);
+  const topForestGuardians = forestGuardians.slice(0, 5);
+  const topNatureSeekers = natureSeekers.slice(0, 5);
+  const topLocations = locations.slice(0, 5);
+
+  const totalParticipants = stats.landProviders + stats.forestGuardians + stats.natureSeekers;
+  const totalSites = stats.proposedSites + stats.inProgressSites + stats.developedSites;
+  const lastUpdated = new Date().toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center">
-              <span className="text-2xl font-bold text-[#2E7D32]">Bird Forest</span>
-              <span className="ml-3 text-sm text-gray-500">Dashboard</span>
-            </Link>
-            <Link
-              href="/"
-              className="px-4 py-2 text-gray-600 hover:text-[#2E7D32] transition-colors"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gray-50 py-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <section className="space-y-4">
+          <p className="text-sm uppercase tracking-[0.3em] text-[#1B5E20]">Impact dashboard</p>
+          <h1 className="text-4xl sm:text-5xl font-bold text-slate-900">
+            Live progress of Bird Oasis habitats
+          </h1>
+          <p className="max-w-2xl text-base sm:text-lg text-slate-600">
+            This dashboard is visible to everyone and pulls data straight from Supabase so supporters can
+            follow growth across the Bird Oasis network in real time.
+          </p>
+          <p className="text-xs text-slate-500">Last updated: {lastUpdated}</p>
+          {failedSections.length > 0 && (
+            <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+              We could not load {failedSections.join(', ')}. Other sections still show live data.
+            </p>
+          )}
+        </section>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats Overview */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-6">Overview</h1>
+        <section>
+          <h2 className="text-2xl font-semibold text-slate-900 mb-6">Network overview</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white p-6 rounded-lg shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Total Land Providers</p>
-                  <p className="text-3xl font-bold text-gray-800">{stats.landProviders}</p>
-                </div>
-                <div className="text-4xl">🌱</div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Land providers</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(stats.landProviders)}</p>
+              <p className="text-xs text-slate-500 mt-2">Projects registered by land stewards ready for regeneration.</p>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Forest guardians</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(stats.forestGuardians)}</p>
+              <p className="text-xs text-slate-500 mt-2">On-ground teams available to tend and nurture microforests.</p>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Nature seekers</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(stats.natureSeekers)}</p>
+              <p className="text-xs text-slate-500 mt-2">People looking to support or live alongside regenerated habitats.</p>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Total community members</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(totalParticipants)}</p>
+              <p className="text-xs text-slate-500 mt-2">Bird Oasis ecosystem across providers, guardians, and seekers.</p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="text-2xl font-semibold text-slate-900 mb-6">Habitat footprint</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Total area in sq m</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(Math.round(stats.totalArea))}</p>
+              <p className="text-xs text-slate-500 mt-2">Combined footprint of every Bird Oasis microforest underway.</p>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Sites by phase</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(totalSites)}</p>
+              <div className="mt-3 space-y-1 text-xs text-slate-500">
+                <p>Proposed: {formatNumber(stats.proposedSites)}</p>
+                <p>In progress: {formatNumber(stats.inProgressSites)}</p>
+                <p>Developed: {formatNumber(stats.developedSites)}</p>
               </div>
             </div>
-
-            <div className="bg-white p-6 rounded-lg shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Forest Guardians</p>
-                  <p className="text-3xl font-bold text-gray-800">{stats.forestGuardians}</p>
-                </div>
-                <div className="text-4xl">🌳</div>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-lg shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Nature Seekers</p>
-                  <p className="text-3xl font-bold text-gray-800">{stats.natureSeekers}</p>
-                </div>
-                <div className="text-4xl">🏡</div>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-lg shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Total Area (sq m)</p>
-                  <p className="text-3xl font-bold text-gray-800">
-                    {stats.totalArea.toLocaleString('en-IN')}
-                  </p>
-                </div>
-                <div className="text-4xl">📏</div>
-              </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <p className="text-sm text-slate-500">Active cities</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(new Set(locations.map((item) => item.city)).size)}</p>
+              <p className="text-xs text-slate-500 mt-2">Distinct cities with at least one Bird Oasis location.</p>
             </div>
           </div>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-            <div className="bg-white p-6 rounded-lg shadow border-l-4 border-[#9E9E9E]">
-              <p className="text-sm text-gray-600 mb-1">Proposed Sites</p>
-              <p className="text-2xl font-bold text-gray-800">{stats.proposedSites}</p>
+        <section>
+          <h2 className="text-2xl font-semibold text-slate-900 mb-6">Recent activity</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <h3 className="text-lg font-semibold text-slate-900">Land providers</h3>
+              <p className="text-xs text-slate-500 mb-4">Showing latest {topLandProviders.length} of {landProviders.length} records.</p>
+              <ul className="space-y-3 overflow-y-auto pr-1 max-h-[15rem]">
+                {topLandProviders.map((provider) => (
+                  <li key={provider.id ?? provider.ref_id} className="rounded-lg border border-slate-100 px-4 py-3">
+                    <p className="font-semibold text-slate-900">{provider.name}</p>
+                    <p className="text-sm text-slate-600">{provider.city}</p>
+                    <p className="text-xs text-slate-500 mt-1">{provider.land_type ?? 'unspecified'} • {formatNumber(Number(provider.land_size ?? 0))} sq m</p>
+                  </li>
+                ))}
+                {topLandProviders.length === 0 && <li className="text-sm text-slate-500">No land providers have signed up yet.</li>}
+              </ul>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow border-l-4 border-[#F9A825]">
-              <p className="text-sm text-gray-600 mb-1">In Progress Sites</p>
-              <p className="text-2xl font-bold text-gray-800">{stats.inProgressSites}</p>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <h3 className="text-lg font-semibold text-slate-900">Forest guardians</h3>
+              <p className="text-xs text-slate-500 mb-4">Showing latest {topForestGuardians.length} of {forestGuardians.length} records.</p>
+              <ul className="space-y-3 overflow-y-auto pr-1 max-h-[15rem]">
+                {topForestGuardians.map((guardian) => (
+                  <li key={guardian.id ?? guardian.ref_id} className="rounded-lg border border-slate-100 px-4 py-3">
+                    <p className="font-semibold text-slate-900">{guardian.name}</p>
+                    <p className="text-sm text-slate-600">{guardian.city}</p>
+                    {guardian.experience && (
+                      <p className="text-xs text-slate-500 mt-1">Experience: {guardian.experience}</p>
+                    )}
+                  </li>
+                ))}
+                {topForestGuardians.length === 0 && <li className="text-sm text-slate-500">No forest guardians have joined yet.</li>}
+              </ul>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow border-l-4 border-[#2E7D32]">
-              <p className="text-sm text-gray-600 mb-1">Developed Sites</p>
-              <p className="text-2xl font-bold text-gray-800">{stats.developedSites}</p>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <h3 className="text-lg font-semibold text-slate-900">Nature seekers</h3>
+              <p className="text-xs text-slate-500 mb-4">Showing latest {topNatureSeekers.length} of {natureSeekers.length} records.</p>
+              <ul className="space-y-3 overflow-y-auto pr-1 max-h-[15rem]">
+                {topNatureSeekers.map((seeker) => (
+                  <li key={seeker.id ?? seeker.ref_id} className="rounded-lg border border-slate-100 px-4 py-3">
+                    <p className="font-semibold text-slate-900">{seeker.name}</p>
+                    <p className="text-sm text-slate-600">{seeker.preferred_city}</p>
+                    <p className="text-xs text-slate-500 mt-1">Timeline: {seeker.timeline} months</p>
+                  </li>
+                ))}
+                {topNatureSeekers.length === 0 && <li className="text-sm text-slate-500">No nature seekers are registered yet.</li>}
+              </ul>
             </div>
-          </div>
-        </div>
 
-        {/* Land Providers Table */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Land Providers ({landProviders.length})
-          </h2>
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Ref ID
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Phone
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      City
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Land Size (sq m)
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Type
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {landProviders.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-4 text-center text-gray-500">
-                        No land providers yet
-                      </td>
-                    </tr>
-                  ) : (
-                    landProviders.map((provider) => (
-                      <tr key={provider.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#2E7D32]">
-                          {provider.ref_id}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {provider.name}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {provider.phone}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {provider.city}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {provider.land_size.toLocaleString('en-IN')}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span className="inline-block px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">
-                            {provider.land_type}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(provider.created_at!).toLocaleDateString('en-IN')}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+              <h3 className="text-lg font-semibold text-slate-900">Bird Oasis locations</h3>
+              <p className="text-xs text-slate-500 mb-4">Showing latest {topLocations.length} of {locations.length} records.</p>
+              <ul className="space-y-3 overflow-y-auto pr-1 max-h-[15rem]">
+                {topLocations.map((location) => (
+                  <li key={location.id ?? location.name} className="rounded-lg border border-slate-100 px-4 py-3">
+                    <p className="font-semibold text-slate-900">{location.name}</p>
+                    <p className="text-sm text-slate-600">{location.city}</p>
+                    <p className="text-xs text-slate-500 mt-1">{location.category} • {formatNumber(Number(location.size_sqm ?? 0))} sq m</p>
+                  </li>
+                ))}
+                {topLocations.length === 0 && <li className="text-sm text-slate-500">No Bird Oasis locations are published yet.</li>}
+              </ul>
             </div>
           </div>
-        </div>
-
-        {/* Forest Guardians Table */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Forest Guardians ({forestGuardians.length})
-          </h2>
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Ref ID
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Phone
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      City
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Availability (hrs/week)
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {forestGuardians.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-6 py-4 text-center text-gray-500">
-                        No forest guardians yet
-                      </td>
-                    </tr>
-                  ) : (
-                    forestGuardians.map((guardian) => (
-                      <tr key={guardian.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#2E7D32]">
-                          {guardian.ref_id}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {guardian.name}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {guardian.phone}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {guardian.city}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {guardian.availability}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(guardian.created_at!).toLocaleDateString('en-IN')}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* Nature Seekers Table */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Nature Seekers ({natureSeekers.length})
-          </h2>
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Ref ID
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Phone
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Preferred City
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Budget
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Timeline
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {natureSeekers.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-4 text-center text-gray-500">
-                        No nature seekers yet
-                      </td>
-                    </tr>
-                  ) : (
-                    natureSeekers.map((seeker) => (
-                      <tr key={seeker.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#2E7D32]">
-                          {seeker.ref_id}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {seeker.name}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {seeker.phone}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {seeker.preferred_city}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {seeker.budget_range || 'Not specified'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span className="inline-block px-2 py-1 text-xs bg-green-100 text-green-800 rounded">
-                            {seeker.timeline} months
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(seeker.created_at!).toLocaleDateString('en-IN')}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </main>
+        </section>
+      </div>
     </div>
   );
 }

@@ -1,15 +1,15 @@
-# Bird Forest MVP - Implementation Summary
+# Bird Oasis MVP - Implementation Summary
 
 ## 🎉 What Has Been Built
 
-A complete, production-ready MVP website for Bird Forest with Supabase database integration and admin dashboard.
+A complete, production-ready MVP website for Bird Oasis with Supabase database integration and admin dashboard.
 
 ## ✨ Core Features
 
 ### 1. Single-Page MVP Website
-- **Hero Section**: Clear value proposition "Access Your Bird Forest Without Owning the Land"
+- **Hero Section**: Clear value proposition "Access Your Bird Oasis Without Owning the Land"
 - **Impact Counters**: Animated stats showing proposed sites, area under development, and registered guardians
-- **Interactive Google Maps**: Shows bird forests across India with color-coded status markers
+- **Interactive Google Maps**: Shows Bird Oasiss across India with color-coded status markers
 - **Three Role Cards**: Conversion-focused sections for Land Providers, Forest Guardians, and Nature Seekers
 - **How It Works**: Visual 3-step process explanation
 - **Forms**: Three simple lead capture forms (4-6 fields each)
@@ -17,19 +17,20 @@ A complete, production-ready MVP website for Bird Forest with Supabase database 
 
 ### 2. Database Integration (Supabase)
 - ✅ **Full CRUD Operations**: Create, Read, Update, Delete
-- ✅ **Five Tables**:
+- ✅ **Six Tables**:
   - `land_providers` - Land submissions
   - `forest_guardians` - Volunteer registrations
   - `nature_seekers` - Land seeker inquiries
   - `bird_forest_locations` - Map markers
   - `email_subscribers` - Newsletter list
+  - `admin_users` - Authenticated access to the Bird Oasis admin area
 - ✅ **Row Level Security**: Public can insert, authenticated can read
 - ✅ **Automatic Timestamps**: `created_at` and `updated_at`
 - ✅ **Unique Reference IDs**: BF-XXXXX format for each submission
 - ✅ **Data Validation**: CHECK constraints for data integrity
 - ✅ **Fallback System**: Works with mock data if Supabase not configured
 
-### 3. Admin Dashboard (`/dashboard`)
+### 3. Admin Dashboard (`/bird-oasis-admin`)
 - **Overview Stats**: 7 key metrics at a glance
   - Total Land Providers
   - Total Forest Guardians
@@ -41,6 +42,7 @@ A complete, production-ready MVP website for Bird Forest with Supabase database 
 - **Data Tables**: Three comprehensive tables with all submission details
 - **Real-time Updates**: Automatically shows new submissions
 - **Export Ready**: Easy to add CSV export functionality
+- **Authenticated Access**: Email + password required (stored in Supabase)
 - **Mobile Responsive**: Works on all device sizes
 
 ### 4. Form Functionality
@@ -57,8 +59,9 @@ All three forms include:
 ```
 nextjs-app/
 ├── app/
-│   ├── dashboard/
-│   │   └── page.tsx              # Admin dashboard with stats & tables
+│   ├── bird-oasis-admin/
+│   │   ├── AdminLoginForm.tsx    # Client login form
+│   │   └── page.tsx              # Auth-protected admin dashboard
 │   ├── map/
 │   │   └── page.tsx              # Standalone map page
 │   ├── layout.tsx                 # Root layout
@@ -208,7 +211,7 @@ npm run dev
 Visit `http://localhost:3000`
 
 ### 5. View Dashboard
-Visit `http://localhost:3000/dashboard`
+Visit `http://localhost:3000/bird-oasis-admin` and sign in with your admin email + password.
 
 ## ✅ Testing Checklist
 

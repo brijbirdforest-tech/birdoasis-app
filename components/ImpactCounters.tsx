@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface CounterProps {
   value: number;
@@ -10,8 +10,27 @@ interface CounterProps {
 
 function Counter({ value, label, icon }: CounterProps) {
   const [count, setCount] = useState(0);
+  const [inView, setInView] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.4 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
     let start = 0;
     const end = value;
     const duration = 2000;
@@ -28,27 +47,29 @@ function Counter({ value, label, icon }: CounterProps) {
     }, 16);
 
     return () => clearInterval(timer);
-  }, [value]);
+  }, [value, inView]);
 
   return (
-    <div className="text-center">
-      <div className="text-4xl mb-2">{icon}</div>
-      <div className="text-4xl font-bold text-[#2E7D32] mb-2">
+    <div ref={ref} className="text-center space-y-3">
+      <div className="text-4xl">{icon}</div>
+      <div className="text-4xl font-bold text-[#1B5E20]">
         {count.toLocaleString('en-IN')}
       </div>
-      <div className="text-gray-600 text-sm">{label}</div>
+      <div className="text-slate-600 text-sm">{label}</div>
     </div>
   );
 }
 
 export default function ImpactCounters() {
   return (
-    <section className="py-16 bg-gradient-to-b from-white to-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <Counter value={12} label="Proposed Sites" icon="🌱" />
-          <Counter value={54700} label="Area Under Development (sq m)" icon="🌳" />
-          <Counter value={86} label="Caretakers Registered" icon="👥" />
+    <section className="py-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="section-shell bg-white/85">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-10">
+            <Counter value={12} label="Verified proposals" icon="🌱" />
+            <Counter value={54700} label="Sq m regenerating" icon="🌳" />
+            <Counter value={86} label="Active guardians" icon="👥" />
+          </div>
         </div>
       </div>
     </section>

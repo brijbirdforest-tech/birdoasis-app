@@ -1,80 +1,47 @@
-# Bird Forest - MVP Website
+# Bird Oasis - MVP Website
 
-**Access Your Bird Forest Without Owning the Land**
+**Access Your Bird Oasis Without Owning the Land**
 
 A single-page MVP website designed to attract and convert three types of users:
-1. **Land Providers** - Those with land to propose for bird forests
+1. **Land Providers** - Those with land to propose for Bird Oasiss
 2. **Forest Guardians** - Volunteers who can maintain forests
-3. **Nature Seekers** - People wanting to live next to bird forests
+3. **Nature Seekers** - People wanting to live next to Bird Oasiss
 
 ## Features
-
-- **Hero Section** - Clear value proposition with 60-second CTA
-- **Impact Counters** - Live stats on proposed sites, area under development, and registered guardians
-- **Interactive Map** - Google Maps showing bird forests across India with status indicators (Proposed, In Progress, Developed)
 - **Three Role Cards** - Conversion-focused cards for each user type
 - **Form Modals** - Simple 4-6 field forms for lead capture
 - **How It Works** - 3-step visual explanation
 - **Responsive Design** - Mobile-first with Tailwind CSS
-- **TypeScript** - Full type safety
-
-## Getting Started
-
 ### 1. Install Dependencies
 
-```bash
-npm install
-```
 
 ### 2. Set Up Google Maps API Key
-
-1. Get a Google Maps API key from [Google Cloud Console](https://developers.google.com/maps/documentation/javascript/get-api-key)
-2. Enable the **Maps JavaScript API** for your project
 3. Create a `.env.local` file in the root directory:
 
-```bash
-cp .env.local.example .env.local
 ```
 
 4. Add your API key to `.env.local`:
 
 ```
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_actual_api_key_here
-```
-
-### 3. Run the Development Server
-
 ```bash
 npm run dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) to see the Bird Forest MVP website.
-
 ## Project Structure
 
 ```
-nextjs-app/
-├── app/
-│   ├── map/
-│   │   └── page.tsx          # Legacy map page (optional)
 │   ├── layout.tsx             # Root layout
-│   ├── page.tsx               # Main Bird Forest MVP page
+│   ├── page.tsx               # Main Bird Oasis MVP page
 │   └── globals.css            # Global styles
 ├── components/
 │   ├── Header.tsx             # Sticky navigation header
 │   ├── ImpactCounters.tsx     # Animated impact statistics
-│   ├── MapComponent.tsx       # Google Maps with bird forest locations
-│   ├── RoleCards.tsx          # Three user role cards
-│   ├── HowItWorks.tsx         # 3-step explanation
-│   └── FormModal.tsx          # Lead capture forms for all three roles
-├── lib/
-│   └── mockDB.ts              # Mock database with Indian bird forest locations
+│   └── mockDB.ts              # Mock database with Indian Bird Oasis locations
 └── .env.local.example         # Example environment variables
 ```
 
 ## Mock Database
 
-The application uses a mock database (`lib/mockDB.ts`) with 6 bird forest locations across India:
+The application uses a mock database (`lib/mockDB.ts`) with 6 Bird Oasis locations across India:
 
 - **Pune Periphery** - Proposed (10,000 sq m)
 - **Gurugram Sector 76** - In Progress (4,500 sq m)
@@ -98,8 +65,6 @@ You can easily extend this by adding more locations to the `mockLocations` array
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
 - `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-
 ## User Flows
 
 ### 1. Land Provider Flow
@@ -152,7 +117,7 @@ The application now includes **full Supabase integration** for data storage and 
 ### Features
 - ✅ All form submissions saved to Supabase database
 - ✅ Real-time data syncing
-- ✅ Admin dashboard at `/dashboard`
+- ✅ Authenticated admin dashboard at `/bird-oasis-admin`
 - ✅ Secure Row Level Security (RLS) policies
 - ✅ Automatic fallback to mock data if Supabase not configured
 
@@ -170,9 +135,24 @@ Quick start:
    ```
 4. Restart the dev server
 
+### Admin Access
+
+Admins are stored inside the new `admin_users` table. Create at least one record before trying to sign in:
+
+1. Generate a bcrypt hash for your desired password:
+  ```bash
+  node -e "const bcrypt = require('bcryptjs'); console.log(bcrypt.hashSync('your-password', 10));"
+  ```
+2. Insert the admin via Supabase SQL editor:
+  ```sql
+  INSERT INTO admin_users (email, password_hash)
+  VALUES ('admin@birdoasis.in', '$2a$10$yourHashedPasswordHere');
+  ```
+3. Visit `/bird-oasis-admin`, enter the same email + password, and you will be signed in for 12 hours.
+
 ### Dashboard
 
-Access the admin dashboard at `http://localhost:3000/dashboard` to view:
+Access the protected admin dashboard at `http://localhost:3000/bird-oasis-admin` (email + password required) to view:
 - **Overview Stats**: Total submissions, area, site statuses
 - **Land Providers Table**: All land submissions with details
 - **Forest Guardians Table**: Volunteer registrations
@@ -185,7 +165,7 @@ Access the admin dashboard at `http://localhost:3000/dashboard` to view:
 3. Enable email notifications for form submissions (Supabase triggers)
 4. Add WhatsApp integration for instant communication
 5. Implement proper error handling and retry logic
-6. Add authentication for admin dashboard (Supabase Auth)
+6. Harden admin auth (role-based access, password rotation, audit logs)
 7. Set up proper Google Maps billing alerts
 8. Add file upload for land photos (Supabase Storage)
 9. Create matching algorithm to connect land providers with guardians
