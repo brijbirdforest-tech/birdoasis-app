@@ -33,8 +33,12 @@ export default function Header({ onStartClick }: HeaderProps) {
       onStartClick();
       return;
     }
-    // Dispatch global event so any page can respond (e.g., home opens modal)
-    window.dispatchEvent(new CustomEvent('open-start-modal'));
+    // On homepage, open modal directly via event; elsewhere, navigate with a flag
+    if (isHome) {
+      window.dispatchEvent(new CustomEvent('open-start-modal'));
+    } else {
+      router.push('/?start=1');
+    }
   };
 
   const navItems = [

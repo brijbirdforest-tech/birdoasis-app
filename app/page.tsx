@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { getLocations } from '@/lib/mockDB';
 import ImpactCounters from '@/components/ImpactCounters';
 import RoleCards from '@/components/RoleCards';
@@ -16,6 +17,7 @@ import {
 } from '@/lib/supabase';
 
 export default function Home() {
+  const searchParams = useSearchParams();
   const [modalState, setModalState] = useState<{
     isOpen: boolean;
     type: 'landowner' | 'caretaker' | 'seeker' | 'selector' | null;
@@ -137,6 +139,20 @@ export default function Home() {
     window.addEventListener('open-start-modal', handleOpenStart);
     return () => window.removeEventListener('open-start-modal', handleOpenStart);
   }, []);
+
+  // If navigated with `?start=1`, auto-open the selector modal
+  useEffect(() => {
+    const start = searchParams.get('start');
+    if (start === '1') {
+      openModal('selector');
+      // Clean up the URL to avoid reopening on internal nav/back
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('start');
+        window.history.replaceState(null, '', url.toString());
+      }
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     async function fetchLiveCounts() {
