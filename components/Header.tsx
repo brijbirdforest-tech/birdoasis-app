@@ -67,6 +67,12 @@ export default function Header({ onStartClick }: HeaderProps) {
               </button>
             ))}
             <Link
+              href="/resources"
+              className="text-sm font-semibold text-slate-600 hover:text-[#1B5E20] transition"
+            >
+              Resources
+            </Link>
+            <Link
               href="/roadmap"
               className="text-sm font-semibold text-slate-600 hover:text-[#1B5E20] transition"
             >
@@ -98,6 +104,9 @@ export default function Header({ onStartClick }: HeaderProps) {
             </Link>
             <Link href="/dashboard" className="text-sm font-semibold text-[#1B5E20]">
               Dashboard
+            </Link>
+            <Link href="/resources" className="text-sm font-semibold text-[#1B5E20]">
+              Resources
             </Link>
             <button
               onClick={handleStart}

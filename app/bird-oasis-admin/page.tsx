@@ -415,9 +415,6 @@ export default async function BirdOasisAdminPage({
                   <p className="text-3xl font-bold text-gray-800">
                     {stats.totalArea.toLocaleString('en-IN')}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    ≈ {Math.round(stats.totalAreaSqFt).toLocaleString('en-IN')} sq ft
-                  </p>
                 </div>
                 <div className="text-4xl">📏</div>
               </div>
@@ -426,17 +423,17 @@ export default async function BirdOasisAdminPage({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
             <div className="bg-white p-6 rounded-lg shadow border-l-4 border-[#9E9E9E]">
-              <p className="text-sm text-gray-600 mb-1">Proposed Sites</p>
+              <p className="text-sm text-gray-600 mb-1">Not Verified Providers</p>
               <p className="text-2xl font-bold text-gray-800">{stats.proposedSites}</p>
             </div>
 
             <div className="bg-white p-6 rounded-lg shadow border-l-4 border-[#F9A825]">
-              <p className="text-sm text-gray-600 mb-1">In Progress Sites</p>
+              <p className="text-sm text-gray-600 mb-1">In Review Providers</p>
               <p className="text-2xl font-bold text-gray-800">{stats.inProgressSites}</p>
             </div>
 
             <div className="bg-white p-6 rounded-lg shadow border-l-4 border-[#2E7D32]">
-              <p className="text-sm text-gray-600 mb-1">Developed Sites</p>
+              <p className="text-sm text-gray-600 mb-1">Verified Providers</p>
               <p className="text-2xl font-bold text-gray-800">{stats.developedSites}</p>
             </div>
           </div>

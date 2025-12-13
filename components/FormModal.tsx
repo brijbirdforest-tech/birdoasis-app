@@ -598,8 +598,8 @@ export default function FormModal({ isOpen, onClose, formType, onSelectRole }: F
                       className="w-full px-4 py-3 bg-white border-2 border-green-200 rounded-xl focus:ring-2 focus:ring-[#2E7D32] focus:border-[#2E7D32] transition-all duration-300 hover:border-green-300 focus:shadow-lg focus:shadow-green-100 appearance-none bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIiIGhlaWdodD0iOCIgdmlld0JveD0iMCAwIDEyIDgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTEgMUw2IDZMMTEgMSIgc3Ryb2tlPSIjMkU3RDMyIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')] bg-[center_right_1rem] bg-no-repeat"
                     >
                       <option value="sqm">Square meters</option>
-                      <option value="acre">Acres</option>
-                      <option value="hectare">Hectares</option>
+                      {/* <option value="acre">Acres</option>
+                      <option value="hectare">Hectares</option> */}
                     </select>
                   </div>
                   <div className="relative">

@@ -199,10 +199,9 @@ export async function setLandProviderVerification(id: string, status: LandProvid
 
 export async function getTotalActiveLandArea(options: { verifiedOnly?: boolean } = {}): Promise<{
   totalSqm: number;
-  totalSqFt: number;
 }> {
   if (!isSupabaseConfigured) {
-    return { totalSqm: 0, totalSqFt: 0 };
+    return { totalSqm: 0 };
   }
 
   const { verifiedOnly = false } = options;
@@ -217,7 +216,7 @@ export async function getTotalActiveLandArea(options: { verifiedOnly?: boolean }
 
   const { data, error } = await query;
   if (error || !data) {
-    return { totalSqm: 0, totalSqFt: 0 };
+    return { totalSqm: 0 };
   }
 
   const totalSqm = data.reduce((sum, provider) => {
@@ -228,7 +227,6 @@ export async function getTotalActiveLandArea(options: { verifiedOnly?: boolean }
 
   return {
     totalSqm,
-    totalSqFt: convertSqmToSqft(totalSqm),
   };
 }
 
@@ -422,31 +420,31 @@ export async function getDashboardStats(): Promise<{
   forestGuardians: number;
   natureSeekers: number;
   totalArea: number;
-  totalAreaSqFt: number;
   proposedSites: number;
   inProgressSites: number;
   developedSites: number;
 }> {
-  // Get counts for each table
-  const [landProvidersRes, forestGuardiansRes, natureSeekersRes, locationsRes, areaTotals] = await Promise.all([
-    supabase.from('land_providers').select('*', { count: 'exact', head: true }).eq('is_active', true),
+  const [activeLandProvidersRes, forestGuardiansRes, natureSeekersRes, areaTotals] = await Promise.all([
+    supabase
+      .from('land_providers')
+      .select('id, verification_status')
+      .eq('is_active', true),
     supabase.from('forest_guardians').select('*', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('nature_seekers').select('*', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('bird_forest_locations').select('*').eq('is_active', true),
-    getTotalActiveLandArea(),
+    getTotalActiveLandArea({ verifiedOnly: true }),
   ]);
 
-  const locations = locationsRes.data || [];
-  const proposedSites = locations.filter(loc => loc.category === 'Proposed').length;
-  const inProgressSites = locations.filter(loc => loc.category === 'In Progress').length;
-  const developedSites = locations.filter(loc => loc.category === 'Developed').length;
+  const activeLandProviders = activeLandProvidersRes.data || [];
+  // Map verification states to the public dashboard buckets.
+  const proposedSites = activeLandProviders.filter((provider) => provider.verification_status === 'not-verified').length;
+  const inProgressSites = activeLandProviders.filter((provider) => provider.verification_status === 'in-review').length;
+  const developedSites = activeLandProviders.filter((provider) => provider.verification_status === 'verified').length;
 
   return {
-    landProviders: landProvidersRes.count || 0,
+    landProviders: activeLandProviders.length,
     forestGuardians: forestGuardiansRes.count || 0,
     natureSeekers: natureSeekersRes.count || 0,
     totalArea: areaTotals.totalSqm,
-    totalAreaSqFt: areaTotals.totalSqFt,
     proposedSites,
     inProgressSites,
     developedSites,
@@ -460,5 +458,13 @@ export async function getVerifiedActiveLandProvidersCount(): Promise<number> {
     .select('*', { count: 'exact', head: true })
     .eq('is_active', true)
     .eq('verification_status', 'verified');
+  return count || 0;
+}
+
+export async function getActiveForestGuardiansCount(): Promise<number> {
+  const { count } = await supabase
+    .from('forest_guardians')
+    .select('*', { count: 'exact', head: true })
+    .eq('is_active', true);
   return count || 0;
 }

@@ -11,8 +11,8 @@ import SplineBackground from '@/components/SplineBackground';
 import {
   getTotalActiveLandArea,
   getVerifiedActiveLandProvidersCount,
+  getActiveForestGuardiansCount,
   isSupabaseConfigured,
-  convertSqmToSqft,
 } from '@/lib/supabase';
 
 export default function Home() {
@@ -22,9 +22,10 @@ export default function Home() {
   }>({ isOpen: false, type: null });
 
   const [locations, setLocations] = useState<any[]>([]);
-  const [totalSqFt, setTotalSqFt] = useState<number>(0);
+  const [totalSqm, setTotalSqm] = useState<number>(0);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [verifiedActiveLandProviders, setVerifiedActiveLandProviders] = useState<number>(0);
+  const [activeForestGuardians, setActiveForestGuardians] = useState<number>(0);
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
@@ -35,13 +36,15 @@ export default function Home() {
       detail: 'Verified rewilding proposals with community monitoring',
     },
     {
-      label: 'Sq ft Restored',
-      value: totalSqFt > 0 ? totalSqFt.toLocaleString('en-IN') : '—',
+      label: 'Sq m Restored',
+      value: totalSqm > 0 ? totalSqm.toLocaleString('en-IN') : '—',
       detail: 'Land under regeneration with mixed canopy cover',
     },
     {
-      label: 'Local Guardians',
-      value: '86',
+      label: 'Active Guardians',
+      value: isSupabaseConfigured
+        ? activeForestGuardians.toLocaleString('en-IN')
+        : '—',
       detail: 'Skilled volunteers nurturing plots every week',
     },
   ];
@@ -136,16 +139,20 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    async function fetchVerifiedCount() {
+    async function fetchLiveCounts() {
       if (!isSupabaseConfigured) return;
       try {
-        const count = await getVerifiedActiveLandProvidersCount();
-        setVerifiedActiveLandProviders(count);
+        const [verifiedCount, guardianCount] = await Promise.all([
+          getVerifiedActiveLandProvidersCount(),
+          getActiveForestGuardiansCount(),
+        ]);
+        setVerifiedActiveLandProviders(verifiedCount);
+        setActiveForestGuardians(guardianCount);
       } catch (err) {
-        console.error('Failed to load verified land providers count', err);
+        console.error('Failed to load live participation counts', err);
       }
     }
-    fetchVerifiedCount();
+    fetchLiveCounts();
   }, []);
 
   useEffect(() => {
@@ -153,18 +160,19 @@ export default function Home() {
       try {
         const [data, areaTotals] = await Promise.all([
           getLocations(),
-          isSupabaseConfigured ? getTotalActiveLandArea({ verifiedOnly: true }) : Promise.resolve({ totalSqm: 0, totalSqFt: 0 }),
+          isSupabaseConfigured ? getTotalActiveLandArea({ verifiedOnly: true }) : Promise.resolve({ totalSqm: 0 }),
         ]);
 
         setLocations(data);
 
-        let resolvedSqFt = Math.round(areaTotals.totalSqFt);
-        if (resolvedSqFt <= 0 && data.length > 0) {
-          const totalSqm = data.reduce((sum: number, loc: any) => sum + (Number(loc.size_sqm) || 0), 0);
-          resolvedSqFt = Math.round(convertSqmToSqft(totalSqm));
+        let resolvedSqm = Math.round(areaTotals.totalSqm);
+        if (resolvedSqm <= 0 && data.length > 0) {
+          resolvedSqm = Math.round(
+            data.reduce((sum: number, loc: any) => sum + (Number(loc.size_sqm) || 0), 0),
+          );
         }
 
-        setTotalSqFt(Math.max(0, resolvedSqFt));
+        setTotalSqm(Math.max(0, resolvedSqm));
       } catch (err) {
         console.error('Failed to preload locations', err);
       }
@@ -261,9 +269,11 @@ export default function Home() {
                     <p className="text-xs text-slate-500">Active & verified</p>
                   </div>
                   <div className="rounded-2xl border border-[#1B5E20]/15 p-4">
-                    <p className="text-sm text-slate-500">Caretaker slots</p>
-                    <p className="text-2xl font-semibold text-[#1B5E20]">14</p>
-                    <p className="text-xs text-slate-500">Updated daily</p>
+                    <p className="text-sm text-slate-500">Active guardians</p>
+                    <p className="text-2xl font-semibold text-[#1B5E20]">
+                      {isSupabaseConfigured ? activeForestGuardians.toLocaleString('en-IN') : '—'}
+                    </p>
+                    <p className="text-xs text-slate-500">Available caregiver crews</p>
                   </div>
                 </div>
 
@@ -277,7 +287,7 @@ export default function Home() {
       </section>
 
       {/* Impact Counters */}
-      <ImpactCounters totalSqFt={totalSqFt} />
+      <ImpactCounters totalSqm={totalSqm} />
 
       {/* Interactive Map */}
       <section id="map" className="py-20">

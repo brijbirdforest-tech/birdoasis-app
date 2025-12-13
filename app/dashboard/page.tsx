@@ -5,7 +5,9 @@ import {
   getAllLandProviders,
   getAllNatureSeekers,
   getDashboardStats,
+  convertAreaToSqm,
   isSupabaseConfigured,
+  type LandProvider,
 } from '@/lib/supabase';
 import { getCanonicalUrl, siteConfig } from '@/lib/siteConfig';
 
@@ -63,7 +65,17 @@ export default async function DashboardPage() {
   const locations = locationsResult.data ?? [];
   const totalAreaSqm = stats.totalArea > 0
     ? stats.totalArea
-    : locations.reduce((sum, location) => sum + Number(location.size_sqm ?? 0), 0);
+    : landProviders.reduce((sum, provider) => {
+        if (provider.is_active === false || provider.verification_status !== 'verified') {
+          return sum;
+        }
+        const areaValue = Number(provider.land_size ?? 0);
+        if (!Number.isFinite(areaValue)) {
+          return sum;
+        }
+        const unit = (provider.size_unit ?? 'sqm') as LandProvider['size_unit'];
+        return sum + convertAreaToSqm(areaValue, unit);
+      }, 0);
 
   const failedSections = [
     landProvidersResult.error ? 'land providers' : null,
@@ -78,7 +90,12 @@ export default async function DashboardPage() {
   const topLocations = locations.slice(0, 5);
 
   const totalParticipants = stats.landProviders + stats.forestGuardians + stats.natureSeekers;
-  const totalSites = stats.proposedSites + stats.inProgressSites + stats.developedSites;
+  const totalProvidersByStage = stats.proposedSites + stats.inProgressSites + stats.developedSites;
+  const activeProviderCityCount = new Set(
+    landProviders
+      .map((provider) => (provider.city ?? '').trim().toLowerCase())
+      .filter(Boolean),
+  ).size;
   const lastUpdated = new Date().toLocaleString('en-IN', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -139,18 +156,18 @@ export default async function DashboardPage() {
               <p className="text-xs text-slate-500 mt-2">Combined footprint of every Bird Oasis microforest underway.</p>
             </div>
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
-              <p className="text-sm text-slate-500">Sites by phase</p>
-              <p className="text-3xl font-bold text-slate-900">{formatNumber(totalSites)}</p>
+              <p className="text-sm text-slate-500">Land providers by verification</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(totalProvidersByStage)}</p>
               <div className="mt-3 space-y-1 text-xs text-slate-500">
-                <p>Proposed: {formatNumber(stats.proposedSites)}</p>
-                <p>In progress: {formatNumber(stats.inProgressSites)}</p>
-                <p>Developed: {formatNumber(stats.developedSites)}</p>
+                <p>Not verified: {formatNumber(stats.proposedSites)}</p>
+                <p>In review: {formatNumber(stats.inProgressSites)}</p>
+                <p>Verified: {formatNumber(stats.developedSites)}</p>
               </div>
             </div>
             <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
-              <p className="text-sm text-slate-500">Active cities</p>
-              <p className="text-3xl font-bold text-slate-900">{formatNumber(new Set(locations.map((item) => item.city)).size)}</p>
-              <p className="text-xs text-slate-500 mt-2">Distinct cities with at least one Bird Oasis location.</p>
+              <p className="text-sm text-slate-500">Active provider cities</p>
+              <p className="text-3xl font-bold text-slate-900">{formatNumber(activeProviderCityCount)}</p>
+              <p className="text-xs text-slate-500 mt-2">Distinct cities with at least one active land provider.</p>
             </div>
           </div>
         </section>
