@@ -268,17 +268,6 @@ export default function Home() {
                   <p className="text-sm text-slate-500 mt-1">Hover to preview and tap to act</p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <button
-                    onClick={loadLocations}
-                    className="col-span-2 rounded-2xl border border-[#1B5E20]/20 p-6 text-left hover:border-[#1B5E20]/40 transition-all duration-300 hover:-translate-y-0.5"
-                  >
-                    <p className="text-sm text-slate-500 mb-1">Interactive Map</p>
-                    <p className="text-2xl font-semibold text-[#1B5E20] flex items-center gap-2">
-                      Launch Map
-                      <span aria-hidden className="text-lg">↗</span>
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">Loads markers + guardian calls</p>
-                  </button>
                   <div className="rounded-2xl border border-[#1B5E20]/15 p-4">
                     <p className="text-sm text-slate-500">Verified land providers</p>
                     <p className="text-2xl font-semibold text-[#1B5E20]">{isSupabaseConfigured ? verifiedActiveLandProviders : '—'}</p>
